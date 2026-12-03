@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f4ee" />
+    <title>Учёба — планировщик задач</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1d302d;
+        --muted: #71817b;
+        --line: #e2e8e2;
+        --paper: #fff;
+        --canvas: #f5f4ee;
+        --green: #376e5c;
+        --green-dark: #285546;
+        --mint: #e8f1eb;
+        --red: #ad514b;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--ink); }
+      button, input, textarea { font: inherit; }
+      button { cursor: pointer; }
+      .shell { width: min(100% - 32px, 980px); margin: 0 auto; padding: 28px 0 64px; }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 56px; }
+      .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; letter-spacing: -.02em; }
+      .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; background: var(--green); color: white; font-size: 18px; }
+      .top-note { color: var(--muted); font-size: 13px; }
+      .auth-wrap { display: grid; min-height: 66vh; place-items: center; }
+      .auth-card { width: min(100%, 430px); padding: 34px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); box-shadow: 0 18px 50px #263b3210; }
+      .eyebrow { color: var(--green); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+      h1 { margin: 10px 0 8px; font-size: clamp(29px, 5vw, 39px); line-height: 1.08; letter-spacing: -.045em; }
+      .subtext { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+      .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 24px 0; border-radius: 12px; background: #f1f4f0; }
+      .tab { padding: 10px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; }
+      .tab.active { background: white; color: var(--ink); box-shadow: 0 2px 7px #263b3210; }
+      .field { display: grid; gap: 7px; margin-bottom: 15px; }
+      .field label { color: #53645d; font-size: 12px; font-weight: 700; }
+      .field input, .field textarea { width: 100%; padding: 12px 13px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: white; color: var(--ink); }
+      .field input:focus, .field textarea:focus { border-color: #75a28c; box-shadow: 0 0 0 3px #dcebe1; }
+      .field textarea { min-height: 82px; resize: vertical; }
+      .primary { width: 100%; padding: 13px 16px; border: 0; border-radius: 10px; background: var(--green); color: white; font-weight: 750; transition: background .15s, transform .15s; }
+      .primary:hover { background: var(--green-dark); transform: translateY(-1px); }
+      .primary:disabled { opacity: .6; cursor: wait; transform: none; }
+      .error { margin: 14px 0 0; padding: 10px 12px; border-radius: 9px; background: #fff0ef; color: var(--red); font-size: 13px; line-height: 1.45; }
+      .dashboard { max-width: 760px; margin: 0 auto; }
+      .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 28px; }
+      .welcome h1 { margin-bottom: 9px; }
+      .logout { padding: 9px 13px; border: 1px solid var(--line); border-radius: 9px; background: white; color: #52635c; font-size: 13px; font-weight: 700; }
+      .logout:hover { border-color: #bdc9c0; color: var(--ink); }
+      .task-form { display: grid; grid-template-columns: 1fr 190px; gap: 0 16px; padding: 22px; margin-bottom: 27px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+      .task-form .field:first-child, .task-form .wide { grid-column: 1 / -1; }
+      .task-form .field { margin-bottom: 13px; }
+      .task-form .primary { grid-column: 1 / -1; }
+      .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+      .section-head h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+      .count { color: var(--muted); font-size: 12px; }
+      .task-list { display: grid; gap: 10px; }
+      .task { display: grid; grid-template-columns: 22px 1fr auto; align-items: start; gap: 13px; padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+      .check { display: grid; width: 21px; height: 21px; place-items: center; margin-top: 1px; border: 1.5px solid #b9c9bf; border-radius: 7px; background: white; color: white; font-size: 13px; }
+      .check.done { border-color: var(--green); background: var(--green); }
+      .task-title { margin: 0; font-size: 14px; font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
+      .task.completed .task-title { color: #8a9690; text-decoration: line-through; }
+      .task-description { margin: 5px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .task-date { display: inline-block; margin-top: 9px; padding: 5px 8px; border-radius: 7px; background: var(--mint); color: var(--green-dark); font-size: 11px; font-weight: 700; }
+      .task-date.overdue { background: #fff0ef; color: var(--red); }
+      .delete { padding: 5px 7px; border: 0; border-radius: 7px; background: transparent; color: #9aa59f; font-size: 12px; }
+      .delete:hover { background: #fff0ef; color: var(--red); }
+      .empty { padding: 30px 20px; border: 1px dashed #cbd6ce; border-radius: 14px; color: var(--muted); text-align: center; font-size: 14px; line-height: 1.6; }
+      .loading { padding: 24px; color: var(--muted); text-align: center; }
+      @media (max-width: 600px) {
+        .shell { width: min(100% - 22px, 980px); padding-top: 18px; }
+        .topbar { margin-bottom: 30px; }
+        .top-note { display: none; }
+        .auth-card { padding: 25px 21px; }
+        .welcome { align-items: flex-start; }
+        .welcome h1 { font-size: 31px; }
+        .task-form { grid-template-columns: 1fr; padding: 17px; }
+        .task-form .field:first-child, .task-form .wide, .task-form .primary { grid-column: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script>
+      const h = React.createElement;
+      const { useEffect, useState } = React;
+      const API_URL = "http://localhost:3000/api";
+
+      function savedUser() {
+        try { return JSON.parse(localStorage.getItem("study_planner_user") || "null"); }
+        catch (error) { return null; }
+      }
+
+      function App() {
+        const [token, setToken] = useState(localStorage.getItem("study_planner_token"));
+        const [user, setUser] = useState(savedUser());
+        const [tasks, setTasks] = useState([]);
+        const [loading, setLoading] = useState(Boolean(localStorage.getItem("study_planner_token")));
+        const [busy, setBusy] = useState(false);
+        const [error, setError] = useState("");
+        const [authMode, setAuthMode] = useState("login");
+        const [name, setName] = useState("");
+        const [email, setEmail] = useState("");
+        const [password, setPassword] = useState("");
+        const [title, setTitle] = useState("");
+        const [description, setDescription] = useState("");
+        const [dueDate, setDueDate] = useState("");
+
+        async function request(path, options = {}) {
+          const headers = { "Content-Type": "application/json" };
+          if (token) headers.Authorization = `Bearer ${token}`;
+          const response = await fetch(API_URL + path, {
+            method: options.method || "GET",
+            headers,
+            body: options.body ? JSON.stringify(options.body) : undefined,
+          });
+          const data = response.status === 204 ? {} : await response.json().catch(() => ({}));
+          if (!response.ok) {
+            if (response.status === 401 && token) logout();
+            throw new Error(data.error || "Не удалось выполнить запрос.");
+          }
+          return data;
+        }
+
+        useEffect(() => {
+          let cancelled = false;
+          if (!token) {
+            setTasks([]);
+            setLoading(false);
+            return () => { cancelled = true; };
+          }
+          setLoading(true);
+          request("/tasks")
+            .then((data) => { if (!cancelled) setTasks(data.tasks); })
+            .catch((requestError) => { if (!cancelled) setError(requestError.message); })
+            .finally(() => { if (!cancelled) setLoading(false); });
+          return () => { cancelled = true; };
+        }, [token]);
+
+        function logout() {
+          localStorage.removeItem("study_planner_token");
+          localStorage.removeItem("study_planner_user");
+          setToken(null);
+          setUser(null);
+          setTasks([]);
+          setError("");
+        }
+
+        async function submitAuth(event) {
+          event.preventDefault();
+          setBusy(true);
+          setError("");
+          try {
+            const route = authMode === "register" ? "/auth/register" : "/auth/login";
+            const body = { email, password };
+            if (authMode === "register") body.name = name;
+            const data = await request(route, { method: "POST", body });
+            localStorage.setItem("study_planner_token", data.token);
+            localStorage.setItem("study_planner_user", JSON.stringify(data.user));
+            setUser(data.user);
+            setToken(data.token);
+            setPassword("");
+          } catch (requestError) {
+            setError(requestError.message);
+          } finally {
+            setBusy(false);
+          }
+        }
+
+        async function addTask(event) {
+          event.preventDefault();
+          setBusy(true);
+          setError("");
+          try {
+            const data = await request("/tasks", {
+              method: "POST",
+              body: { title, description, dueDate },
+            });
+            setTasks((current) => [data.task, ...current]);
+            setTitle("");
+            setDescription("");
+            setDueDate("");
+          } catch (requestError) {
+            setError(requestError.message);
+          } finally {
+            setBusy(false);
+          }
+        }
+
+        async function toggleTask(task) {
+          setError("");
+          try {
+            const data = await request(`/tasks/${task.id}`, {
+              method: "PATCH",
+              body: { completed: !task.completed },
+            });
+            setTasks((current) => current.map((item) => item.id === task.id ? data.task : item));
+          } catch (requestError) {
+            setError(requestError.message);
+          }
+        }
+
+        async function deleteTask(taskId) {
+          setError("");
+          try {
+            await request(`/tasks/${taskId}`, { method: "DELETE" });
+            setTasks((current) => current.filter((task) => task.id !== taskId));
+          } catch (requestError) {
+            setError(requestError.message);
+          }
+        }
+
+        function formatDate(value) {
+          return new Date(`${value}T00:00:00`).toLocaleDateString("ru-RU", {
+            day: "numeric", month: "long", year: "numeric",
+          });
+        }
+
+        function taskCard(task) {
+          const overdue = task.due_date && !task.completed &&
+            new Date(`${task.due_date}T00:00:00`) < new Date(new Date().toDateString());
+          return h("article", { className: `task${task.completed ? " completed" : ""}`, key: task.id },
+            h("button", {
+              className: `check${task.completed ? " done" : ""}`,
+              type: "button",
+              "aria-label": task.completed ? "Вернуть в активные" : "Отметить выполненной",
+              onClick: () => toggleTask(task),
+            }, task.completed ? "✓" : ""),
+            h("div", null,
+              h("p", { className: "task-title" }, task.title),
+              task.description ? h("p", { className: "task-description" }, task.description) : null,
+              task.due_date ? h("span", { className: `task-date${overdue ? " overdue" : ""}` },
+                `${overdue ? "Просрочено · " : "Срок · "}${formatDate(task.due_date)}`) : null
+            ),
+            h("button", {
+              className: "delete", type: "button", "aria-label": "Удалить задачу",
+              onClick: () => deleteTask(task.id),
+            }, "Удалить")
+          );
+        }
+
+        const activeCount = tasks.filter((task) => !task.completed).length;
+
+        if (!token) {
+          return h("main", { className: "shell" },
+            h("header", { className: "topbar" },
+              h("div", { className: "brand" }, h("span", { className: "brand-mark" }, "У"), "Учёба"),
+              h("span", { className: "top-note" }, "Небольшой порядок в больших планах")
+            ),
+            h("div", { className: "auth-wrap" },
+              h("section", { className: "auth-card" },
+                h("div", { className: "eyebrow" }, "Твой учебный план"),
+                h("h1", null, authMode === "login" ? "С возвращением" : "Начни с простого"),
+                h("p", { className: "subtext" }, "Собери задания в одном месте, чтобы освободить голову для учёбы."),
+                h("div", { className: "tabs" },
+                  h("button", { className: `tab${authMode === "login" ? " active" : ""}`, onClick: () => { setAuthMode("login"); setError(""); } }, "Войти"),
+                  h("button", { className: `tab${authMode === "register" ? " active" : ""}`, onClick: () => { setAuthMode("register"); setError(""); } }, "Регистрация")
+                ),
+                h("form", { onSubmit: submitAuth },
+                  authMode === "register" ? h("div", { className: "field" },
+                    h("label", { htmlFor: "name" }, "Как тебя зовут"),
+                    h("input", { id: "name", autoComplete: "name", required: true, maxLength: 50, value: name, onChange: (event) => setName(event.target.value), placeholder: "Например, Алина" })
+                  ) : null,
+                  h("div", { className: "field" },
+                    h("label", { htmlFor: "email" }, "Электронная почта"),
+                    h("input", { id: "email", type: "email", autoComplete: "email", required: true, value: email, onChange: (event) => setEmail(event.target.value), placeholder: "name@example.com" })
+                  ),
+                  h("div", { className: "field" },
+                    h("label", { htmlFor: "password" }, "Пароль"),
+                    h("input", { id: "password", type: "password", autoComplete: authMode === "login" ? "current-password" : "new-password", minLength: 8, maxLength: 128, required: true, value: password, onChange: (event) => setPassword(event.target.value), placeholder: "Не менее 8 символов" })
+                  ),
+                  h("button", { className: "primary", type: "submit", disabled: busy }, busy ? "Подождите…" : authMode === "login" ? "Войти в кабинет" : "Создать аккаунт"),
+                  error ? h("p", { className: "error", role: "alert" }, error) : null
+                )
+              )
+            )
+          );
+        }
+
+        return h("main", { className: "shell" },
+          h("header", { className: "topbar" },
+            h("div", { className: "brand" }, h("span", { className: "brand-mark" }, "У"), "Учёба"),
+            h("span", { className: "top-note" }, "Твой учебный план")
+          ),
+          h("section", { className: "dashboard" },
+            h("div", { className: "welcome" },
+              h("div", null,
+                h("div", { className: "eyebrow" }, "Личный кабинет"),
+                h("h1", null, `Привет, ${(user && user.name) || "студент"}!`),
+                h("p", { className: "subtext" }, "Добавь задачу и двигайся по одной за раз.")
+              ),
+              h("button", { className: "logout", type: "button", onClick: logout }, "Выйти")
+            ),
+            h("form", { className: "task-form", onSubmit: addTask },
+              h("div", { className: "field" },
+                h("label", { htmlFor: "task-title" }, "Новое задание"),
+                h("input", { id: "task-title", required: true, maxLength: 160, value: title, onChange: (event) => setTitle(event.target.value), placeholder: "Например, прочитать главу 4" })
+              ),
+              h("div", { className: "field" },
+                h("label", { htmlFor: "due-date" }, "Срок (необязательно)"),
+                h("input", { id: "due-date", type: "date", value: dueDate, onChange: (event) => setDueDate(event.target.value) })
+              ),
+              h("div", { className: "field wide" },
+                h("label", { htmlFor: "task-description" }, "Заметка (необязательно)"),
+                h("textarea", { id: "task-description", maxLength: 1000, value: description, onChange: (event) => setDescription(event.target.value), placeholder: "Предмет, материалы или детали задания" })
+              ),
+              h("button", { className: "primary", type: "submit", disabled: busy }, busy ? "Сохраняем…" : "Добавить задачу")
+            ),
+            error ? h("p", { className: "error", role: "alert" }, error) : null,
+            h("div", { className: "section-head" },
+              h("h2", null, "Мои задачи"),
+              h("span", { className: "count" }, `${activeCount} активных · ${tasks.length} всего`)
+            ),
+            loading ? h("div", { className: "loading" }, "Загружаем задачи…") :
+              tasks.length ? h("div", { className: "task-list" }, tasks.map(taskCard)) :
+                h("div", { className: "empty" }, "Пока задач нет. Добавь первую — и учебный план начнёт складываться.")
+          )
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+    </script>
+  </body>
+</html>
